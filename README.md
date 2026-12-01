@@ -2,7 +2,7 @@
 
 早押し4択10問(約2分)に答えると、正解と速さから偏差値の目安が出る遊び。結果から、友だちに挑戦リンクを送れる。
 
-公開先: (まだ公開していない)
+公開先: https://before-ai.github.io/shunpatsu-hensachi/ (GitHub Pages、main の docs/ を配信。push すると1〜2分で反映)
 
 ## 構成
 
