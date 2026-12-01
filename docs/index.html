@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="早押し4択10問・約2分。正解と速さで偏差値が動く。友だちに挑戦リンクを送れる。">
+<meta property="og:title" content="瞬発偏差値">
+<meta property="og:description" content="早押し4択10問・約2分。正解と速さで偏差値が動く。友だちに挑戦リンクを送れる。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://before-ai.github.io/shunpatsu-hensachi/">
+<meta property="og:image" content="https://before-ai.github.io/shunpatsu-hensachi/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>瞬発偏差値</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Chakra+Petch:wght@600;700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  /* レイアウト: 1カラムの「答案用紙」。上に得点帯、中央に問題、下にマークシート式の4択。明=答案用紙と赤ペン、暗=黒板とチョーク */
+  :root {
+    --bg: #eef1f6;        /* 机の上 */
+    --paper: #fbfcfe;     /* 答案用紙 */
+    --ink: #17233f;       /* 印刷の紺 */
+    --muted: #5c6884;
+    --line: #c5cde0;      /* 罫線 */
+    --red: #e0262d;       /* 採点の赤ペン */
+    --gold: #b8860b;      /* 花丸・自己ベスト */
+    --gold-bg: #fff3c9;
+    --on-red: #ffffff;
+    --display: "Dela Gothic One", "Hiragino Sans", "Yu Gothic", sans-serif;
+    --body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+    --num: "Chakra Petch", "Hiragino Sans", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14231d; --paper: #1d3329; --ink: #eef3ea; --muted: #a3b8ab; --line: #3a5a4a;
+      --red: #ff6f6a; --gold: #ffd257; --gold-bg: #3d3a1c; --on-red: #1a1210; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14231d; --paper: #1d3329; --ink: #eef3ea; --muted: #a3b8ab; --line: #3a5a4a;
+    --red: #ff6f6a; --gold: #ffd257; --gold-bg: #3d3a1c; --on-red: #1a1210; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 500 16px/1.7 var(--body);
+    padding-block: 20px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+  .sheet {
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 4px;
+    padding: 20px 18px; display: grid; gap: 16px; min-width: 0; position: relative; overflow: clip;
+  }
+  h1 { font: 400 clamp(2.2rem, 11vw, 3.4rem)/1.1 var(--display); margin: 0; letter-spacing: 0.02em; }
+  h1 span { color: var(--red); }
+  h2 { font: 900 1rem/1.4 var(--body); margin: 0; }
+  p { margin: 0; }
+  .eyebrow { font: 700 0.78rem/1.4 var(--body); letter-spacing: 0.14em; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.85rem; line-height: 1.6; }
+  .num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .go {
+    font: 400 1.35rem/1 var(--display); letter-spacing: 0.06em;
+    background: var(--red); color: var(--on-red); border: 2px solid var(--ink); border-radius: 4px;
+    padding: 18px 16px; width: 100%; box-shadow: 0 5px 0 var(--ink);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .go:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+  .sub {
+    background: transparent; border: 2px solid var(--ink); border-radius: 4px;
+    padding: 10px 14px; min-height: 44px; font-weight: 700;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .row > .sub { flex: 1 1 140px; }
+
+  /* 得点帯 */
+  .hud { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 2px solid var(--ink); }
+  .hud div { padding: 6px 8px; text-align: center; border-left: 1px solid var(--line); min-width: 0; position: relative; }
+  .hud div:first-child { border-left: 0; }
+  .hud dt, .hud .k { font: 700 0.7rem/1.3 var(--body); letter-spacing: 0.1em; color: var(--muted); display: block; }
+  .hud .v { font: 700 1.5rem/1.2 var(--num); font-variant-numeric: tabular-nums; display: block; }
+  .hud .v.hot { color: var(--red); }
+  .pop {
+    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    font: 700 1.1rem/1 var(--num); color: var(--red); pointer-events: none;
+    animation: rise .9s ease-out forwards;
+  }
+  @keyframes rise { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -34px); } }
+
+  .timer { height: 10px; border: 2px solid var(--ink); background: var(--paper); }
+  .timer i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; }
+  .timer.low i { background: var(--red); }
+
+  .qmeta { display: flex; justify-content: space-between; gap: 8px; font: 700 0.85rem/1.4 var(--body); color: var(--muted); }
+  .qtext { font: 900 1.25rem/1.55 var(--body); min-height: 4.6em; text-wrap: pretty; }
+  .opts { display: grid; gap: 10px; }
+  .opt {
+    display: grid; grid-template-columns: auto 1fr 40px; gap: 12px; align-items: center; text-align: left;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 4px;
+    padding: 10px 12px; min-height: 58px; font-weight: 700; line-height: 1.45;
+    transition: transform .08s;
+  }
+  .opt:active { transform: scale(.985); }
+  .opt .mk {
+    width: 38px; height: 24px; border: 2px solid var(--ink); border-radius: 50%;
+    display: grid; place-items: center; font: 700 0.8rem/1 var(--num);
+  }
+  .opt.picked .mk { background: var(--ink); color: var(--paper); }
+  .opt svg { width: 40px; height: 40px; overflow: visible; }
+  .opt svg * { fill: none; stroke: var(--red); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 120; stroke-dashoffset: 120; }
+  .opt.right svg.maru *, .opt.wrong svg.batsu * { animation: draw .35s ease-out forwards; }
+  .opt svg.batsu, .opt.wrong svg.maru { display: none; }
+  .opt.wrong svg.batsu { display: block; }
+  .opt.right { border-color: var(--red); animation: bump .3s ease-out; }
+  .opt.wrong { animation: shake .3s; }
+  .opt.dim { opacity: .45; }
+  .opts.locked .opt { cursor: default; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes bump { 50% { transform: scale(1.03); } }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  .combo {
+    min-height: 2.2em; text-align: center; font: 400 1.3rem/1.6 var(--display); color: var(--red);
+  }
+  .combo.in { animation: slam .35s cubic-bezier(.2, 1.6, .4, 1); }
+  @keyframes slam { from { transform: scale(2.2) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* 結果 */
+  .big { text-align: center; display: grid; gap: 2px; }
+  .big .h {
+    font: 700 clamp(5rem, 30vw, 8.5rem)/1 var(--num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  }
+  .big .h.landed { color: var(--red); animation: slam .5s cubic-bezier(.2, 1.6, .4, 1); }
+  .title { font: 400 1.5rem/1.4 var(--display); text-wrap: balance; }
+  .badge {
+    justify-self: center; background: var(--gold-bg); color: var(--gold); border: 2px solid var(--gold);
+    border-radius: 999px; padding: 2px 14px; font-weight: 900; font-size: 0.9rem;
+  }
+  .vs { border: 2px dashed var(--red); border-radius: 4px; padding: 10px 12px; text-align: center; font-weight: 900; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--ink); }
+  .stats div { padding: 8px 6px; text-align: center; border-left: 1px solid var(--line); min-width: 0; }
+  .stats div:first-child { border-left: 0; }
+  .stats .v { font: 700 1.25rem/1.3 var(--num); display: block; font-variant-numeric: tabular-nums; }
+  .stats .k { font: 700 0.72rem/1.3 var(--body); color: var(--muted); display: block; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 6px; border-top: 1px solid var(--line); text-align: left; font-weight: 700; }
+  thead th { border-top: 0; font-size: 0.75rem; letter-spacing: 0.1em; color: var(--muted); }
+  td.m { color: var(--red); font: 700 1.1rem/1 var(--body); letter-spacing: 0.25em; white-space: nowrap; }
+  td.p, th.p { text-align: right; }
+  .curve { width: 100%; height: auto; display: block; }
+  .curve .ax { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .curve .cv { stroke: var(--ink); stroke-width: 2.5; fill: none; }
+  .curve .area { fill: var(--line); stroke: none; }
+  .curve .me { stroke: var(--red); stroke-width: 3; fill: none; }
+  .curve .dot { fill: var(--red); stroke: none; }
+  .curve text { fill: var(--muted); font: 600 10px var(--num); stroke: none; }
+  .curve text.you { fill: var(--red); font: 700 12px var(--body); }
+  #copyOut { width: 100%; font: inherit; font-size: 0.9rem; padding: 10px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); resize: none; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+  ol.how { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="wrap">
+
+  <!-- はじめの画面 -->
+  <section class="sheet" id="scrStart">
+    <p class="eyebrow">10問・約2分・早押し</p>
+    <h1>瞬発<span>偏差値</span></h1>
+    <p>ことば・計算・ひらめき・知識・ろんりの4択を10問。正解と速さで点が入り、1問ごとに偏差値が動きます。</p>
+    <svg class="curve" id="curveStart" viewBox="0 0 320 132" role="img" aria-label="偏差値の分布。あなたの位置はまだ不明"></svg>
+    <p id="vsLine" class="vs" hidden></p>
+    <p id="bestLine" class="badge" hidden></p>
+    <button class="go" id="btnStart" type="button">測定スタート</button>
+    <ol class="how small">
+      <li>1問15秒。早く答えるほど点が増える</li>
+      <li>むずかしい問題ほど配点が高い</li>
+      <li>連続正解で音が上がっていく</li>
+    </ol>
+    <div class="row">
+      <button class="sub" id="btnSound" type="button" aria-pressed="true">音 オン</button>
+    </div>
+  </section>
+
+  <!-- 出題の画面 -->
+  <section class="sheet" id="scrQuiz" hidden>
+    <div class="hud">
+      <div><span class="k">得点</span><span class="v" id="hudScore">0</span></div>
+      <div><span class="k">いまの偏差値</span><span class="v hot" id="hudHen">50.0</span></div>
+      <div><span class="k">連続正解</span><span class="v" id="hudCombo">0</span></div>
+    </div>
+    <div class="timer" id="timer"><i id="timerBar"></i></div>
+    <div class="qmeta"><span id="qNo">第1問 / 10</span><span id="qTag">ことば ★</span></div>
+    <p class="qtext" id="qText"></p>
+    <div class="opts" id="opts"></div>
+    <p class="combo" id="combo" aria-live="polite"></p>
+  </section>
+
+  <!-- 結果の画面 -->
+  <section class="sheet" id="scrResult" hidden>
+    <div class="big">
+      <p class="eyebrow">あなたの瞬発偏差値</p>
+      <p class="h" id="resHen" aria-live="polite">--.-</p>
+      <p class="badge" id="resBest" hidden>自己ベスト更新</p>
+    </div>
+    <div id="resBody" hidden style="display:grid;gap:16px">
+      <p class="title" id="resTitle" style="text-align:center"></p>
+      <p id="resLine" style="text-align:center"></p>
+      <p id="resVs" class="vs" hidden></p>
+      <svg class="curve" id="curveRes" viewBox="0 0 320 132" role="img"></svg>
+      <div class="stats">
+        <div><span class="v" id="stCorrect">0/10</span><span class="k">正解</span></div>
+        <div><span class="v" id="stCombo">0</span><span class="k">最大連続</span></div>
+        <div><span class="v" id="stSpeed">0.0秒</span><span class="k">平均の解答時間</span></div>
+      </div>
+      <table>
+        <thead><tr><th>分野</th><th>採点</th><th class="p">点</th></tr></thead>
+        <tbody id="resRows"></tbody>
+      </table>
+      <button class="go" id="btnShare" type="button">友だちに送る</button>
+      <div class="row">
+        <button class="sub" id="btnAgain" type="button">もう1回はかる</button>
+        <button class="sub" id="btnCopy" type="button">結果をコピー</button>
+        <button class="sub" id="btnHome" type="button">はじめに戻る</button>
+      </div>
+      <textarea id="copyOut" aria-label="コピー用の結果" rows="5" readonly hidden></textarea>
+    </div>
+  </section>
+
+  <footer class="small muted">
+    <p>偏差値は実際の受験者データではありません。平均900点・標準偏差330点の分布を想定して計算した目安で、学力や知能を測るものではありません。記録はこの端末の中だけに残ります。</p>
+  </footer>
+</div>
+
+<script>
+  // ---- 問題(1つ目の選択肢が正解。出題時に並べ替える) ----
+  const GENRES = { kotoba: "ことば", keisan: "計算", hirameki: "ひらめき", chishiki: "知識", ronri: "ろんり" };
+  const POOL = [
+    ["kotoba", 1, "「一石二鳥」の意味は?", ["一つのことで二つの得をする", "とても急いでいる", "むだな努力をする", "仲が悪い"]],
+    ["kotoba", 1, "「案の定」の読みは?", ["あんのじょう", "あんのてい", "あんのさだ", "あんのじょ"]],
+    ["kotoba", 1, "「拝見する」は、どの言葉のへりくだった言い方?", ["見る", "聞く", "行く", "食べる"]],
+    ["kotoba", 2, "「気が置けない友人」とは、どんな友人?", ["遠慮がいらない", "油断できない", "気が合わない", "信用できない"]],
+    ["kotoba", 2, "「役不足」の本来の意味は?", ["力に対して役目が軽すぎる", "力が役目に足りない", "役者の人数が足りない", "役に立たない"]],
+    ["kotoba", 2, "「月極駐車場」の「月極」の読みは?", ["つきぎめ", "げっきょく", "つきぎわ", "げつごく"]],
+    ["kotoba", 2, "「情けは人のためならず」の意味は?", ["親切はめぐって自分に返ってくる", "情けをかけると相手のためにならない", "他人に情けはいらない", "情けは自分で手に入れるもの"]],
+    ["kotoba", 3, "「所謂」の読みは?", ["いわゆる", "しょせん", "ゆえん", "あらゆる"]],
+    ["kotoba", 3, "「破天荒」の本来の意味は?", ["だれもできなかったことを初めてする", "豪快で大胆なようす", "天気がひどく荒れる", "乱暴で手がつけられない"]],
+    ["kotoba", 3, "「敷居が高い」の本来の意味は?", ["不義理をして、その家に行きにくい", "高級すぎて入りにくい", "むずかしくて手が出ない", "身分がちがいすぎる"]],
+
+    ["keisan", 1, "48 + 37 = ?", ["85", "75", "95", "84"]],
+    ["keisan", 1, "125 × 8 = ?", ["1000", "900", "1025", "960"]],
+    ["keisan", 1, "1000 − 365 = ?", ["635", "645", "735", "625"]],
+    ["keisan", 2, "2,000円の30%引きは、いくら?", ["1,400円", "1,600円", "1,300円", "600円"]],
+    ["keisan", 2, "時速60kmで45分走ると、何km進む?", ["45km", "40km", "50km", "30km"]],
+    ["keisan", 2, "1から10までを全部足すと?", ["55", "45", "50", "60"]],
+    ["keisan", 3, "25 × 25 = ?", ["625", "525", "675", "600"]],
+    ["keisan", 3, "ある数に3を足して2倍すると20。ある数は?", ["7", "8", "10", "13"]],
+    ["keisan", 3, "定価の2割引きで800円だった。定価は?", ["1,000円", "960円", "1,040円", "1,200円"]],
+
+    ["hirameki", 1, "2、4、6、8、□ に入る数は?", ["10", "9", "12", "16"]],
+    ["hirameki", 1, "月・火・水・木・金・土 の次は?", ["日", "月", "星", "空"]],
+    ["hirameki", 1, "上から読んでも下から読んでも同じ言葉は?", ["しんぶんし", "さくらもち", "かたつむり", "ゆきだるま"]],
+    ["hirameki", 2, "1、1、2、3、5、8、□ に入る数は?", ["13", "11", "12", "15"]],
+    ["hirameki", 2, "2、4、8、16、□ に入る数は?", ["32", "24", "30", "20"]],
+    ["hirameki", 2, "1、4、9、16、□ に入る数は?", ["25", "20", "24", "36"]],
+    ["hirameki", 3, "3、6、11、18、□ に入る数は?", ["27", "25", "29", "26"]],
+    ["hirameki", 3, "池のハスは毎日2倍に増え、30日目に池をおおった。半分をおおったのは何日目?", ["29日目", "15日目", "20日目", "28日目"]],
+    ["hirameki", 3, "機械5台が5分で5個つくる。100台が100個つくるのに何分かかる?", ["5分", "100分", "20分", "1分"]],
+
+    ["chishiki", 1, "日本でいちばん高い山は?", ["富士山", "北岳", "槍ヶ岳", "阿蘇山"]],
+    ["chishiki", 1, "1年は、およそ何週間?", ["52週間", "48週間", "50週間", "56週間"]],
+    ["chishiki", 1, "水がふっとうする温度は?(1気圧)", ["100℃", "90℃", "120℃", "80℃"]],
+    ["chishiki", 2, "日本でいちばん長い川は?", ["信濃川", "利根川", "石狩川", "最上川"]],
+    ["chishiki", 2, "光の三原色に入らない色は?", ["黄", "赤", "緑", "青"]],
+    ["chishiki", 2, "太陽系でいちばん大きい惑星は?", ["木星", "土星", "海王星", "地球"]],
+    ["chishiki", 3, "日本でいちばん面積が小さい都道府県は?", ["香川県", "大阪府", "東京都", "沖縄県"]],
+    ["chishiki", 3, "元素記号「Na」があらわす元素は?", ["ナトリウム", "窒素", "ネオン", "ニッケル"]],
+    ["chishiki", 3, "江戸幕府の最後の将軍は?", ["徳川慶喜", "徳川家茂", "徳川家定", "徳川吉宗"]],
+
+    ["ronri", 1, "AはBより背が高い。BはCより背が高い。いちばん低いのは?", ["C", "A", "B", "決まらない"]],
+    ["ronri", 1, "「きのうの明日」は、いつ?", ["今日", "きのう", "明日", "あさって"]],
+    ["ronri", 1, "兄は妹より3歳上。妹が7歳なら、兄は何歳?", ["10歳", "4歳", "9歳", "11歳"]],
+    ["ronri", 2, "「あさっての前の日」の次の日は、いつ?", ["あさって", "明日", "今日", "しあさって"]],
+    ["ronri", 2, "競走で2位の人を追いぬいた。いまの順位は?", ["2位", "1位", "3位", "決まらない"]],
+    ["ronri", 2, "すべてのネコは動物。タマはネコ。かならず言えるのは?", ["タマは動物である", "動物はすべてネコである", "ネコでなければ動物ではない", "タマ以外はネコではない"]],
+    ["ronri", 3, "「雨なら試合は中止」が正しいとき、かならず正しいのは?", ["試合があったなら、雨ではなかった", "中止なら、雨だった", "雨でなければ、試合はある", "晴れなら、中止にならない"]],
+    ["ronri", 3, "兄は弟の2倍の年齢。10年前は3倍だった。弟はいま何歳?", ["20歳", "15歳", "10歳", "30歳"]],
+    ["ronri", 3, "コインを3回投げて、3回とも表が出る確率は?", ["8分の1", "6分の1", "3分の1", "4分の1"]],
+  ];
+
+  // ---- 採点のきまり ----
+  const LIMIT = 15000;                       // 1問の制限時間(ミリ秒)
+  const WEIGHT = { 1: 1, 2: 1.5, 3: 2 };     // むずかしさごとの配点倍率
+  const ASSUMED_P = { 1: 0.8, 2: 0.55, 3: 0.3 }; // 想定した正答率
+  const MEAN = 900, SD = 330;                // 想定した平均点と標準偏差
+
+  function points(d, remainFrac) { return Math.round(WEIGHT[d] * (100 + 50 * Math.max(0, Math.min(1, remainFrac)))); }
+  function expected(d) { return WEIGHT[d] * ASSUMED_P[d] * 120; }
+  function hensachi(score) { return 50 + 10 * (score - MEAN) / SD; }
+  function upperPercent(h) { // 正規分布で、その偏差値より上にいる割合(%)
+    const z = (h - 50) / 10, t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2);
+    const cdf = 0.5 * (1 + (z >= 0 ? y : -y));
+    return (1 - cdf) * 100;
+  }
+  function titleFor(h) {
+    if (h >= 75) return "殿堂入りの瞬発力";
+    if (h >= 70) return "全国トップクラス";
+    if (h >= 65) return "難関突破レベル";
+    if (h >= 60) return "学年トップ級";
+    if (h >= 55) return "クラスの上位";
+    if (h >= 45) return "ど真ん中の安定感";
+    if (h >= 35) return "ここから伸びる";
+    return "伸びしろのかたまり";
+  }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function pickQuestions() { // 5分野×2問。やさしい3・ふつう4・むずかしい3
+    const pairs = shuffle([[1, 2], [1, 3], [1, 2], [2, 3], [2, 3]]);
+    const out = [];
+    Object.keys(GENRES).forEach((g, gi) => {
+      pairs[gi].forEach((d) => {
+        const cands = shuffle(POOL.filter((q) => q[0] === g && q[1] === d && !out.some((o) => o.q === q[2])));
+        const q = cands[0];
+        out.push({ g, d, q: q[2], choices: shuffle(q[3].map((t, i) => ({ t, ok: i === 0 }))) });
+      });
+    });
+    return shuffle(out).sort((a, b) => a.d - b.d);
+  }
+
+  // ---- 友だちへの挑戦リンク(# に入るのは偏差値だけ。例: #vs-625 = 偏差値62.5) ----
+  const SITE = "https://before-ai.github.io/shunpatsu-hensachi/"; // 公開版では build.mjs が URL を入れる。空のときはリンクなしの文だけ送る
+  function parseVs(hash) {
+    const m = /^#vs-(\d{3})$/.exec(hash), v = m ? Number(m[1]) / 10 : null;
+    return v != null && v >= 20 && v <= 91 ? v : null;
+  }
+  function challengeUrl(h) { return SITE ? SITE + "#vs-" + Math.round(h * 10) : ""; }
+
+  // ---- 端末内の記録 ----
+  const store = {
+    key: "shunpatsu-hensachi:v1",
+    load() { try { return JSON.parse(localStorage.getItem(this.key)) ?? {}; } catch { return {}; } },
+    save(o) { try { localStorage.setItem(this.key, JSON.stringify(o)); } catch {} },
+  };
+
+  // ---- 音(すべて合成。ボタンを押したあとにだけ鳴る) ----
+  let ac = null, soundOn = true;
+  function audio() { if (!soundOn) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; } catch { return null; } }
+  function tone(freq, at, dur, type = "triangle", vol = 0.14, slideTo) {
+    const c = audio(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(at, dur, vol = 0.12) {
+    const c = audio(); if (!c) return;
+    const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = vol;
+    s.connect(g).connect(c.destination); s.start(c.currentTime + at);
+  }
+  const sfx = {
+    correct(combo) { const base = 523.25 * Math.pow(2, Math.min(combo - 1, 9) / 12); [0, 4, 7, 12].forEach((s, i) => tone(base * Math.pow(2, s / 12), i * 0.06, 0.22)); if (combo >= 3) tone(base * 4, 0.26, 0.3, "sine", 0.1); },
+    wrong() { tone(160, 0, 0.32, "sawtooth", 0.1, 80); },
+    tick() { tone(990, 0, 0.05, "square", 0.05); },
+    start() { [392, 523.25, 659.25].forEach((f, i) => tone(f, i * 0.08, 0.18)); },
+    drum(ms) { for (let t = 0; t < ms / 1000; t += 0.055) noise(t, 0.05, 0.05 + 0.08 * (t / (ms / 1000))); },
+    land(h) {
+      noise(0, 0.5, 0.16);
+      const chord = h >= 60 ? [523.25, 659.25, 783.99, 1046.5] : h >= 45 ? [392, 493.88, 587.33] : [329.63, 392, 493.88];
+      chord.forEach((f) => tone(f, 0, 0.9, "triangle", 0.11));
+      if (h >= 60) [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, 0.25 + i * 0.09, 0.3, "sine", 0.09));
+    },
+  };
+
+  // ---- 分布の図 ----
+  function drawCurve(svg, h) {
+    const X = (v) => 10 + (v - 20) / 70 * 300, Y = (v) => 104 - 86 * Math.exp(-Math.pow((v - 50) / 10, 2) / 2);
+    let d = "", area = "";
+    for (let v = 20; v <= 90; v += 1) d += (v === 20 ? "M" : "L") + X(v).toFixed(1) + " " + Y(v).toFixed(1);
+    let html = "";
+    if (h != null) {
+      const hc = Math.max(20, Math.min(90, h));
+      area = "M" + X(hc).toFixed(1) + " 104";
+      for (let v = hc; v <= 90; v += 0.5) area += "L" + X(v).toFixed(1) + " " + Y(v).toFixed(1);
+      area += "L" + X(90) + " 104Z";
+      html += `<path class="area" d="${area}"/>`;
+    }
+    html += `<path class="cv" d="${d}"/><path class="ax" d="M10 104H310"/>`;
+    [30, 40, 50, 60, 70, 80].forEach((v) => { html += `<path class="ax" d="M${X(v)} 104v4"/><text x="${X(v)}" y="120" text-anchor="middle">${v}</text>`; });
+    if (h != null) {
+      const hc = Math.max(20, Math.min(90, h)), x = X(hc), anchor = hc > 82 ? "end" : hc > 53 ? "start" : hc < 28 ? "start" : hc < 47 ? "end" : "middle";
+      html += `<path class="me" d="M${x.toFixed(1)} 104V${(Y(hc) - 8).toFixed(1)}"/><circle class="dot" cx="${x.toFixed(1)}" cy="${Y(hc).toFixed(1)}" r="5"/>`;
+      html += `<text class="you" x="${x.toFixed(1)}" y="${Math.max(12, Y(hc) - 14).toFixed(1)}" text-anchor="${anchor}">あなた</text>`;
+      svg.setAttribute("aria-label", `偏差値の分布。あなたは偏差値${h.toFixed(1)}の位置`);
+    } else {
+      html += `<text class="you" x="${X(50)}" y="60" text-anchor="middle" style="font-size:30px">?</text>`;
+    }
+    svg.innerHTML = html;
+  }
+
+  // ---- 紙ふぶき ----
+  const fx = document.getElementById("fx"), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function confetti(count) {
+    if (reduced) return;
+    const ctx = fx.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+    fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ["#e0262d", "#f2b400", "#2f6fde", "#1fa971", "#ff7ab6"];
+    const ps = Array.from({ length: count }, () => ({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 80, y: innerHeight * 0.3,
+      vx: (Math.random() - 0.5) * 14, vy: -6 - Math.random() * 11, r: 4 + Math.random() * 5,
+      a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.4, c: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    let frames = 0;
+    (function step() {
+      ctx.clearRect(0, 0, fx.width, fx.height);
+      ps.forEach((p) => { p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore(); });
+      if (++frames < 200) requestAnimationFrame(step); else ctx.clearRect(0, 0, fx.width, fx.height);
+    })();
+  }
+
+  // ---- 画面 ----
+  const $ = (id) => document.getElementById(id);
+  const screens = ["scrStart", "scrQuiz", "scrResult"];
+  function show(id) { screens.forEach((s) => { $(s).hidden = s !== id; }); scrollTo(0, 0); }
+  function countTo(node, from, to, ms, digits) {
+    if (reduced) { node.textContent = to.toFixed(digits); return; }
+    const t0 = performance.now();
+    (function f(now) { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      node.textContent = (from + (to - from) * e).toFixed(digits); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+
+  let S = null, raf = 0, lastText = "", lastUrl = "";
+  function projected() { let s = S.score; for (let i = S.i; i < S.qs.length; i++) s += expected(S.qs[i].d); return hensachi(s); }
+
+  function startGame() {
+    S = { qs: pickQuestions(), i: 0, score: 0, combo: 0, maxCombo: 0, results: [], hen: 50, locked: false, t0: 0, lastTick: 4 };
+    $("hudScore").textContent = "0"; $("hudHen").textContent = "50.0"; $("hudCombo").textContent = "0";
+    show("scrQuiz"); sfx.start(); renderQ();
+  }
+
+  function renderQ() {
+    const q = S.qs[S.i]; S.locked = false; S.lastTick = 4;
+    $("qNo").textContent = `第${S.i + 1}問 / ${S.qs.length}`;
+    $("qTag").textContent = `${GENRES[q.g]} ${"★".repeat(q.d)}`;
+    $("qText").textContent = q.q;
+    $("combo").textContent = ""; $("combo").classList.remove("in");
+    const box = $("opts"); box.classList.remove("locked"); box.replaceChildren();
+    q.choices.forEach((c, idx) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.id = "opt" + idx;
+      b.innerHTML = `<span class="mk">${"ABCD"[idx]}</span><span></span>` +
+        `<svg class="maru" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" transform="rotate(-90 20 20)"/></svg>` +
+        `<svg class="batsu" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 7L33 33"/><path d="M33 7L7 33"/></svg>`;
+      b.children[1].textContent = c.t;
+      b.addEventListener("click", () => answer(idx));
+      box.append(b);
+    });
+    $("timer").classList.remove("low"); $("timerBar").style.transform = "scaleX(1)";
+    S.t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tickTimer);
+  }
+
+  function tickTimer(now) {
+    if (!S || S.locked) return;
+    const remain = LIMIT - (now - S.t0);
+    $("timerBar").style.transform = `scaleX(${Math.max(0, remain / LIMIT)})`;
+    const sec = Math.ceil(remain / 1000);
+    if (sec <= 3 && sec < S.lastTick && sec > 0) { S.lastTick = sec; $("timer").classList.add("low"); sfx.tick(); }
+    if (remain <= 0) { answer(-1); return; }
+    raf = requestAnimationFrame(tickTimer);
+  }
+
+  function answer(idx) {
+    if (!S || S.locked) return; S.locked = true; cancelAnimationFrame(raf);
+    const q = S.qs[S.i], elapsed = Math.min(LIMIT, performance.now() - S.t0);
+    const ok = idx >= 0 && q.choices[idx].ok, pts = ok ? points(q.d, 1 - elapsed / LIMIT) : 0;
+    const box = $("opts"); box.classList.add("locked");
+    [...box.children].forEach((b, i) => {
+      b.disabled = true;
+      if (i === idx) b.classList.add("picked");
+      if (q.choices[i].ok) b.classList.add("right"); else if (i === idx) b.classList.add("wrong"); else b.classList.add("dim");
+    });
+    S.results.push({ g: q.g, d: q.d, ok, pts, elapsed });
+    const combo = $("combo"); combo.classList.remove("in"); void combo.offsetWidth;
+    if (ok) {
+      S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      const prev = S.score; S.score += pts; countTo($("hudScore"), prev, S.score, 400, 0);
+      const pop = document.createElement("span"); pop.className = "pop"; pop.textContent = "+" + pts;
+      $("hudScore").parentNode.append(pop); setTimeout(() => pop.remove(), 950);
+      sfx.correct(S.combo);
+      combo.textContent = S.combo >= 2 ? `${S.combo}連続正解!` : elapsed < 4000 ? "はやい!" : "正解!";
+    } else {
+      S.combo = 0; sfx.wrong();
+      combo.textContent = idx < 0 ? "時間切れ" : "おしい";
+    }
+    combo.classList.add("in");
+    $("hudCombo").textContent = String(S.combo);
+    S.i++;
+    const h = projected(); countTo($("hudHen"), S.hen, h, 500, 1); S.hen = h;
+    setTimeout(() => { if (S.i < S.qs.length) renderQ(); else finish(); }, ok ? 1050 : 1900);
+  }
+
+  function finish() {
+    const h = hensachi(S.score), up = upperPercent(h), rec = store.load();
+    const isBest = rec.best == null || h > rec.best;
+    store.save({ best: isBest ? h : rec.best, plays: (rec.plays ?? 0) + 1 });
+    const correct = S.results.filter((r) => r.ok).length;
+    const avg = S.results.reduce((a, r) => a + r.elapsed, 0) / S.results.length / 1000;
+    const rank = Math.max(1, Math.min(100, Math.round(up) || 1));
+
+    $("resBody").hidden = true; $("resBest").hidden = true; $("copyOut").hidden = true;
+    $("resHen").classList.remove("landed");
+    $("resTitle").textContent = titleFor(h);
+    $("resLine").textContent = `100人いたら上から${rank}番目くらい(想定の上位 ${up < 1 ? up.toFixed(2) : up.toFixed(1)}%)・${S.score}点`;
+    drawCurve($("curveRes"), h);
+    $("stCorrect").textContent = `${correct}/${S.results.length}`;
+    $("stCombo").textContent = String(S.maxCombo);
+    $("stSpeed").textContent = avg.toFixed(1) + "秒";
+    $("resRows").replaceChildren(...Object.keys(GENRES).map((g) => {
+      const rs = S.results.filter((r) => r.g === g), tr = document.createElement("tr");
+      tr.innerHTML = `<td>${GENRES[g]}</td><td class="m">${rs.map((r) => (r.ok ? "〇" : "✕")).join("")}</td><td class="p num">${rs.reduce((a, r) => a + r.pts, 0)}</td>`;
+      return tr;
+    }));
+    lastText = `瞬発偏差値 ${h.toFixed(1)}「${titleFor(h)}」\n10問中${correct}問正解・最大${S.maxCombo}連続・平均${avg.toFixed(1)}秒\n(想定分布での目安です)` + (SITE ? "\nこの偏差値をこえられる?" : "");
+    lastUrl = challengeUrl(h);
+    const vs = parseVs(location.hash), diff = vs == null ? 0 : Math.round(h * 10) - Math.round(vs * 10);
+    $("resVs").hidden = vs == null;
+    if (vs != null) $("resVs").textContent = diff > 0 ? `友だちの${vs.toFixed(1)}に、${(diff / 10).toFixed(1)}差で勝ち!`
+      : diff === 0 ? `友だちの${vs.toFixed(1)}と引き分け!` : `友だちの${vs.toFixed(1)}まで、あと${(-diff / 10).toFixed(1)}`;
+    show("scrResult");
+
+    const node = $("resHen"), land = () => {
+      node.textContent = h.toFixed(1); node.classList.add("landed");
+      $("resBody").hidden = false; $("resBest").hidden = !isBest;
+      sfx.land(h); confetti(Math.round(h >= 50 ? 70 + (h - 50) * 7 : 30) + (isBest ? 40 : 0));
+      renderBest();
+    };
+    if (reduced) { land(); return; }
+    const ms = 2200; sfx.drum(ms);
+    const iv = setInterval(() => { node.textContent = (25 + Math.random() * 60).toFixed(1); }, 55);
+    setTimeout(() => { clearInterval(iv); land(); }, ms);
+  }
+
+  function renderBest() {
+    const rec = store.load(), line = $("bestLine");
+    if (rec.best != null) { line.hidden = false; line.textContent = `自己ベスト ${Number(rec.best).toFixed(1)}(${rec.plays ?? 1}回測定)`; } else line.hidden = true;
+  }
+
+  $("btnStart").addEventListener("click", startGame);
+  $("btnAgain").addEventListener("click", startGame);
+  $("btnHome").addEventListener("click", () => show("scrStart"));
+  $("btnSound").addEventListener("click", (e) => {
+    soundOn = !soundOn; e.currentTarget.textContent = soundOn ? "音 オン" : "音 オフ"; e.currentTarget.setAttribute("aria-pressed", String(soundOn));
+    if (soundOn) sfx.tick();
+  });
+  const shareText = () => lastText + (lastUrl ? "\n" + lastUrl : "");
+  async function copyResult(btn) {
+    const label = btn.dataset.label ?? (btn.dataset.label = btn.textContent);
+    try { await navigator.clipboard.writeText(shareText()); btn.textContent = "コピーしました"; setTimeout(() => { btn.textContent = label; }, 1600); }
+    catch { const out = $("copyOut"); out.hidden = false; out.value = shareText(); out.focus(); out.select(); }
+  }
+  $("btnCopy").addEventListener("click", (e) => copyResult(e.currentTarget));
+  $("btnShare").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    if (navigator.share) { // スマホでは LINE などを選べる。使えない場所ではコピーに切りかえる
+      try { await navigator.share({ text: shareText() }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; }
+    }
+    copyResult(btn);
+  });
+  function renderVs() {
+    const vs = parseVs(location.hash);
+    $("vsLine").hidden = vs == null;
+    if (vs != null) $("vsLine").textContent = `友だちの記録は偏差値${vs.toFixed(1)}。こえられる?`;
+  }
+  addEventListener("hashchange", renderVs);
+  addEventListener("keydown", (e) => {
+    if ($("scrQuiz").hidden || !S || S.locked) return;
+    const i = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
+    if (i >= 0 && i < 4) answer(i);
+  });
+
+  drawCurve($("curveStart"), null);
+  renderBest();
+  renderVs();
+</script>
+</body>
+</html>
